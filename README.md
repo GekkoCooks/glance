@@ -25,12 +25,16 @@ identity: `GLANCE_SIGN_IDENTITY="Apple Development: you@example.com (TEAMID)" ./
 | Key | Action |
 |---|---|
 | ⌥ Space | Open / focus / tuck into the gecko |
-| Esc | Tuck into the gecko (or cancel an edit) |
+| Esc | Close whatever is open (reschedule, notes, edit, typed text), then tuck into the gecko |
+| ⌘M | Tuck into the gecko |
 | ⌘1…⌘9 | Switch tabs |
 | ↑ ↓ | Move through tasks |
-| Space | Check off |
+| Space | Check off (or uncheck in Done today) |
 | Return | Add (in the input) / edit (on a task) |
-| ⌥ Return | Add exactly as typed, no date detection |
+| ⌥ Return | Add without date detection |
+| D | Reschedule the selected task; then 1–6, or arrows and Return |
+| → / ← | Show / hide a task's notes and link |
+| Tab | Complete a `#list` name |
 | ⌘⌫ | Delete |
 | ⌘Z / ⇧⌘Z | Undo / redo |
 | ⌘, | Settings |
@@ -39,7 +43,30 @@ Dates are understood in plain English: `gym tomorrow 6am`, `call bank 2pm`, `den
 `party dec 12 3pm`, `laundry tonight`, `report eod`, `hike this weekend`, `stretch in 30 min`.
 Put words in quotes to keep them as text: `watch "friday night lights"`.
 
-Right-click a task to change its date, move it to another list or delete it.
+Two more things you can type, in the add field or when editing a task:
+
+- `#list` files the task in a list: `essay #college`. The name can be shortened (`#col`) and
+  spaces are dropped (`#longterm`). Tab completes it.
+- `!`, `!!` or `!!!` sets low, medium or high priority, the same priority Reminders uses.
+
+Tags under the field show the date, list and priority the task will get before you press Return.
+
+**Tabs.** Today shows everything due today or overdue. Upcoming shows the next 7 days, grouped
+by day (turn it off in Settings). Any Reminders list can have its own tab.
+
+**Rescheduling.** Press D or click the clock on a task for: in an hour, this evening, tomorrow,
+this weekend, next week, or a date picker. Tomorrow and next week keep the task's time.
+
+**Progress.** The ring at the top fills as you finish today's tasks. Checked tasks collapse into
+Done today at the bottom of the list, where you can uncheck them.
+
+**Notes.** Tasks with notes or a link from Reminders show a small icon. Press → or click it to read
+them. They are read-only here.
+
+After a move, delete or reschedule, a message at the bottom offers Undo. If Reminders refuses a
+change, the message says so and offers Retry.
+
+Right-click a task for the same actions plus priority and Move to.
 In Settings, tick which Reminders lists get their own tab and drag to reorder them.
 
 ### The gecko

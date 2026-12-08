@@ -23,7 +23,7 @@ extension PanelViewModel {
             RescheduleOption(title: "In an hour", detail: formatter.time(due(.inAnHour).date), preset: .inAnHour),
             RescheduleOption(title: "This evening",
                              detail: calendar.isDate(evening.date, inSameDayAs: now)
-                                 ? formatter.time(evening.date) : formatter.label(evening, now: now, alwaysShowDay: true),
+                                 ? formatter.time(evening.date) : dayAndTime(evening),
                              preset: .thisEvening),
             RescheduleOption(title: "Tomorrow", detail: dayAndTime(due(.tomorrow)), preset: .tomorrow),
             RescheduleOption(title: "This weekend", detail: dayAndTime(due(.thisWeekend)), preset: .thisWeekend),

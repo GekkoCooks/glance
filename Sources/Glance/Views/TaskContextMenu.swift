@@ -6,16 +6,33 @@ struct TaskContextMenu: View {
     let row: TaskRow
 
     var body: some View {
-        Menu("Due") {
-            Button("Today") { vm.applyPreset(.today, id: row.id) }
-            Button("Tomorrow") { vm.applyPreset(.tomorrow, id: row.id) }
-            Button("Next Week") { vm.applyPreset(.nextWeek, id: row.id) }
+        if row.isCompleted {
+            Button("Mark as Not Done") { vm.setCompleted(id: row.id, false) }
+        } else {
+            Button("Reschedule…") { vm.openReschedule(id: row.id) }
+                .keyboardShortcut("d", modifiers: [])
             Button("Pick Date & Time…") { vm.datePickerID = row.id }
-            Divider()
             Button("Remove Date") { vm.applyPreset(.none, id: row.id) }
                 .disabled(row.item.due == nil)
+            if row.hasNotes {
+                Button(vm.peekID == row.id ? "Hide Notes" : "Show Notes") { vm.togglePeek(id: row.id) }
+                    .keyboardShortcut(.rightArrow, modifiers: [])
+            }
+            Menu("Priority") {
+                ForEach([(0, "None"), (Priority.low, "Low  !"), (Priority.medium, "Medium  !!"), (Priority.high, "High  !!!")],
+                        id: \.0) { value, name in
+                    Button { vm.setPriority(id: row.id, value) } label: {
+                        if Priority.mark(row.item.priority) == Priority.mark(value) {
+                            Label(name, systemImage: "checkmark")
+                        } else {
+                            Text(name)
+                        }
+                    }
+                }
+            }
         }
-        Menu("Move to") {
+        Divider()
+        Section("Move to") {
             ForEach(vm.moveTargets) { list in
                 Button { vm.move(id: row.id, toList: list.id) } label: {
                     if list.id == row.item.listID {
@@ -28,5 +45,6 @@ struct TaskContextMenu: View {
         }
         Divider()
         Button("Delete", role: .destructive) { vm.deleteItem(id: row.id) }
+            .keyboardShortcut(.delete, modifiers: .command)
     }
 }

@@ -5,39 +5,60 @@ struct TabBar: View {
     @ObservedObject var vm: PanelViewModel
 
     var body: some View {
-        HStack(spacing: 4) {
-            tabs
-            Button { vm.onRequestHide?() } label: {
-                GeckoHead()
-                    .frame(width: 26, height: 22)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help("Tuck into the gecko (Esc)")
-            .accessibilityLabel("Tuck into the gecko")
-        }
-    }
-
-    private var tabs: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 4) {
-                ForEach(vm.tabs) { info in
-                    Button { vm.selectTab(info.tab) } label: {
-                        HStack(spacing: 4) {
-                            Text(info.title)
-                            if let badge = info.badge, badge > 0 {
-                                Text("\(badge)").monospacedDigit().foregroundStyle(.secondary)
-                            }
-                        }
-                        .font(.system(size: 12, weight: .medium))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(vm.currentTab == info.tab ? Color.primary.opacity(0.12) : .clear))
-                        .contentShape(Capsule())
+            HStack(spacing: 2) {
+                ForEach(Array(vm.tabs.enumerated()), id: \.element.id) { index, info in
+                    TabChip(info: info, isSelected: vm.currentTab == info.tab, shortcut: index < 9 ? "⌘\(index + 1)" : nil) {
+                        vm.selectTab(info.tab)
                     }
-                    .buttonStyle(.plain)
                 }
             }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 2)
         }
+        // Fade the edges so tabs that run off the side are visibly cut, not clipped.
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.03),
+                                     .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
+                             startPoint: .leading, endPoint: .trailing))
+        .background(WindowDragHandle())
+    }
+}
+
+private struct TabChip: View {
+    let info: TabInfo
+    let isSelected: Bool
+    let shortcut: String?
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if let hex = info.colorHex {
+                    Circle().fill(Color(hex: hex)).frame(width: 7, height: 7)
+                }
+                Text(info.title)
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(isSelected || hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                if let badge = info.badge, badge > 0 {
+                    Text("\(badge)")
+                        .font(Theme.rounded(11, .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(info.tab == .today ? Theme.accentInk : Theme.label3)
+                }
+            }
+            .lineLimit(1)
+            .padding(.horizontal, 9)
+            .frame(height: 25)
+            .background(
+                RoundedRectangle(cornerRadius: 7)
+                    .fill(isSelected ? Theme.chipOn : (hovering ? Theme.fill : .clear))
+                    .shadow(color: .black.opacity(isSelected ? 0.14 : 0), radius: 1, y: 0.5)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 7))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(shortcut.map { "\(info.title) (\($0))" } ?? info.title)
     }
 }

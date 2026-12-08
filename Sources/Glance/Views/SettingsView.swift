@@ -38,6 +38,7 @@ struct SettingsView: View {
                 ForEach(others) { list in listRow(list, isOn: false) }
             }
             Section("General") {
+                Toggle("Show the Upcoming tab (next 7 days)", isOn: $settings.showUpcoming)
                 Toggle("Open at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, on in setLaunchAtLogin(on) }
                 if let loginError {
