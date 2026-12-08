@@ -48,7 +48,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Spec: open at login is on by default. Register once; afterwards the Settings toggle owns it.
     private func setUpLoginItemOnce() {
-        guard !settings.didSetUpLoginItem else { return }
+        // Only the installed copy registers; dev builds in build/ must not become the login item.
+        guard !settings.didSetUpLoginItem, Bundle.main.bundlePath.hasPrefix("/Applications/") else { return }
         try? SMAppService.mainApp.register()
         settings.didSetUpLoginItem = true
     }
