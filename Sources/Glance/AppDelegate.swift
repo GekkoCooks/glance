@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var clockTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.mainMenu = EditMenu.makeMainMenu()
         panelController = PanelController(vm: vm)
         panelController.onOpenSettings = { [weak self] in self?.settingsWindow.show() }
         menuBar = MenuBarController(

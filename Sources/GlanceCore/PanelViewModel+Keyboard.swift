@@ -68,8 +68,11 @@ extension PanelViewModel {
             return true
 
         case .optionReturn:
-            guard focus == .input else { return false }
-            submitInput(verbatim: true)
+            switch focus {
+            case .input: submitInput(verbatim: true)
+            case .editing: commitEdit(verbatim: true)
+            case .list: return false
+            }
             return true
 
         case .commandDelete:

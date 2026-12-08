@@ -57,22 +57,51 @@ extension PanelViewModel {
         focusRequest += 1
     }
 
-    /// Saves the edit field. A date phrase in it changes the due date; with no phrase the due date is kept.
-    public func commitEdit() {
+    /// Saves the edit field. A date phrase that is new to the title changes the due date; a phrase the
+    /// title already contained ("sat exam") stays part of the name. `verbatim` (⌥Return) skips parsing.
+    /// If saving fails, the edit stays open with the typed text.
+    public func commitEdit(verbatim: Bool = false) {
         guard let id = editingID else { return }
-        defer { endEdit() }
-        guard let current = item(id), !current.isCompleted else { return }
-        let parsed = parser.parse(editText, now: clock())
-        let newTitle = parsed.title.isEmpty ? current.title : parsed.title
+        guard let current = item(id), !current.isCompleted else { endEdit(); return }
+        let text = editText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty || text == current.title { endEdit(); return }
+        var newTitle = text
+        var newDue: DueDate?
+        if !verbatim {
+            let now = clock()
+            let parsed = parser.parse(text, now: now)
+            let original = parser.parse(current.title, now: now)
+            if let due = parsed.due, due != original.due {
+                newTitle = parsed.title.isEmpty ? current.title : parsed.title
+                newDue = due
+            }
+        }
         let renaming = newTitle != current.title
-        let redating = parsed.due != nil && parsed.due != current.due
+        let redating = newDue != nil && newDue != current.due
         let grouped = renaming && redating
         if grouped { undoManager.beginUndoGrouping() }
-        if renaming { rename(id: id, to: newTitle) }
-        if redating { setDue(id: id, parsed.due) }
+        var ok = true
+        if renaming { ok = rename(id: id, to: newTitle) }
+        if ok, redating { ok = setDue(id: id, newDue) }
         if grouped {
             undoManager.setActionName("Edit")
             undoManager.endUndoGrouping()
+        }
+        if ok { endEdit() }
+    }
+
+    /// Called by the view when a text field gains keyboard focus by mouse click.
+    public func textFieldFocused(_ field: PanelFocus?) {
+        switch field {
+        case .input?:
+            if focus == .input && editingID == nil { return }
+            if editingID != nil { commitEdit() }
+            selectedID = nil
+            requestInputFocus()
+        case .editing?:
+            if editingID != nil { focus = .editing }
+        default:
+            break
         }
     }
 
@@ -80,18 +109,22 @@ extension PanelViewModel {
         endEdit()
     }
 
-    public func rename(id: String, to title: String) {
-        guard let current = item(id), current.title != title else { return }
+    @discardableResult
+    public func rename(id: String, to title: String) -> Bool {
+        guard let current = item(id) else { return false }
+        guard current.title != title else { return true }
         let old = current.title
-        perform("Rename", { try self.store.rename(id: id, to: title) }, undo: { $0.rename(id: id, to: old) })
+        return perform("Rename", { try self.store.rename(id: id, to: title) }, undo: { $0.rename(id: id, to: old) })
     }
 
     // MARK: - Dates
 
-    public func setDue(id: String, _ due: DueDate?) {
-        guard let current = item(id), current.due != due else { return }
+    @discardableResult
+    public func setDue(id: String, _ due: DueDate?) -> Bool {
+        guard let current = item(id) else { return false }
+        guard current.due != due else { return true }
         let old = current.due
-        perform("Change Date", { try self.store.setDue(id: id, due) }, undo: { $0.setDue(id: id, old) })
+        return perform("Change Date", { try self.store.setDue(id: id, due) }, undo: { $0.setDue(id: id, old) })
     }
 
     public func applyPreset(_ preset: DuePreset, id: String) {
@@ -142,6 +175,7 @@ extension PanelViewModel {
     func restore(_ snapshot: ReminderItem) {
         do {
             let item = try store.add(title: snapshot.title, listID: snapshot.listID, due: snapshot.due)
+            if snapshot.isCompleted { try store.setCompleted(id: item.id, true) }
             registerUndo("Delete") { $0.deleteItem(id: item.id) }
         } catch {
             report(error)
@@ -158,12 +192,15 @@ extension PanelViewModel {
         if undoManager.canRedo { undoManager.redo() }
     }
 
-    func perform(_ name: String, _ write: () throws -> Void, undo: @escaping (PanelViewModel) -> Void) {
+    @discardableResult
+    func perform(_ name: String, _ write: () throws -> Void, undo: @escaping (PanelViewModel) -> Void) -> Bool {
         do {
             try write()
             registerUndo(name, undo)
+            return true
         } catch {
             report(error)
+            return false
         }
     }
 }

@@ -20,9 +20,10 @@ struct PanelView: View {
         .onChange(of: vm.focusRequest) { _, _ in field = Self.field(for: vm.focus) }
         .onChange(of: vm.focus) { _, newFocus in field = Self.field(for: newFocus) }
         .onChange(of: field) { _, newField in
-            if newField == .input, vm.focus != .input {
-                vm.selectedID = nil
-                vm.focus = .input
+            switch newField {
+            case .input?: vm.textFieldFocused(.input)
+            case .edit?: vm.textFieldFocused(.editing)
+            case nil: break
             }
         }
     }
