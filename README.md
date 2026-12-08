@@ -49,3 +49,7 @@ swift test               # unit tests
 ```
 
 Design: `docs/specs/2026-12-08-glance-design.md`.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
