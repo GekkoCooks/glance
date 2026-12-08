@@ -5,6 +5,20 @@ struct TabBar: View {
     @ObservedObject var vm: PanelViewModel
 
     var body: some View {
+        HStack(spacing: 4) {
+            tabs
+            Button { vm.onRequestHide?() } label: {
+                GeckoHead()
+                    .frame(width: 26, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Tuck into the gecko (Esc)")
+            .accessibilityLabel("Tuck into the gecko")
+        }
+    }
+
+    private var tabs: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 4) {
                 ForEach(vm.tabs) { info in

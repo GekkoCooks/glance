@@ -2,7 +2,8 @@
 
 A minimal floating to-do panel for macOS, backed by Apple Reminders.
 
-Press **⌥ Space** anywhere to show it, type a task, press Return, press ⌥ Space again to hide it.
+Press **⌥ Space** anywhere to show it, type a task, press Return, press ⌥ Space again to tuck it
+away into a little gecko that waits in the corner of your screen.
 Tasks live in Apple Reminders, so they sync with your iPhone, Watch and Siri.
 
 ## Install
@@ -23,8 +24,8 @@ identity: `GLANCE_SIGN_IDENTITY="Apple Development: you@example.com (TEAMID)" ./
 
 | Key | Action |
 |---|---|
-| ⌥ Space | Show / focus / hide |
-| Esc | Hide (or cancel an edit) |
+| ⌥ Space | Open / focus / tuck into the gecko |
+| Esc | Tuck into the gecko (or cancel an edit) |
 | ⌘1…⌘9 | Switch tabs |
 | ↑ ↓ | Move through tasks |
 | Space | Check off |
@@ -40,6 +41,14 @@ Put words in quotes to keep them as text: `watch "friday night lights"`.
 
 Right-click a task to change its date, move it to another list or delete it.
 In Settings, tick which Reminders lists get their own tab and drag to reorder them.
+
+### The gecko
+
+When you tuck the panel away it shrinks into a small gecko at the panel's top-right corner.
+Hover it to see how many tasks are left today; a red dot means something is overdue.
+Click it (or press ⌥ Space) to open the panel again. Drag it anywhere: the panel opens from
+wherever the gecko sits. To hide the gecko completely, right-click the menu bar icon and
+choose **Hide Gecko**.
 
 ## Development
 

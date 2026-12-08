@@ -1,4 +1,5 @@
 import Combine
+import CoreGraphics
 import Foundation
 
 public struct Hotkey: Codable, Equatable, Sendable {
@@ -22,6 +23,7 @@ public final class AppSettings: ObservableObject {
         static let tabs = "tabListIDs"
         static let hotkey = "hotkey"
         static let loginItem = "didSetUpLoginItem"
+        static let geckoAnchor = "geckoAnchor"
     }
 
     private let defaults: UserDefaults
@@ -37,6 +39,13 @@ public final class AppSettings: ObservableObject {
     @Published public var didSetUpLoginItem: Bool {
         didSet { defaults.set(didSetUpLoginItem, forKey: Key.loginItem) }
     }
+    /// Top-right corner shared by the panel and the gecko. Nil until the user moves either.
+    @Published public var geckoAnchor: CGPoint? {
+        didSet {
+            if let p = geckoAnchor { defaults.set([Double(p.x), Double(p.y)], forKey: Key.geckoAnchor) }
+            else { defaults.removeObject(forKey: Key.geckoAnchor) }
+        }
+    }
     /// Not persisted: set when the hotkey could not be registered.
     @Published public var hotkeyConflict = false
     /// Not persisted: true while Settings is recording a new shortcut.
@@ -47,6 +56,11 @@ public final class AppSettings: ObservableObject {
         tabListIDs = defaults.stringArray(forKey: Key.tabs) ?? []
         hotkey = defaults.data(forKey: Key.hotkey).flatMap { try? JSONDecoder().decode(Hotkey.self, from: $0) } ?? .default
         didSetUpLoginItem = defaults.bool(forKey: Key.loginItem)
+        if let xy = defaults.array(forKey: Key.geckoAnchor) as? [Double], xy.count == 2 {
+            geckoAnchor = CGPoint(x: xy[0], y: xy[1])
+        } else {
+            geckoAnchor = nil
+        }
     }
 
     public func setTab(_ listID: String, enabled: Bool) {

@@ -86,6 +86,26 @@ public final class PanelViewModel: ObservableObject {
         TaskQuery.today(store.reminders.filter { recentlyCompleted[$0.id] == nil }, now: clock(), calendar: calendar).count
     }
 
+    public var overdueCount: Int {
+        let now = clock()
+        return store.reminders.filter {
+            recentlyCompleted[$0.id] == nil && TaskQuery.isOverdue($0, now: now, calendar: calendar)
+        }.count
+    }
+
+    public var hasOverdue: Bool { overdueCount > 0 }
+
+    /// Text for the gecko's hover bubble.
+    public var geckoHeadline: String {
+        let n = todayCount
+        return n == 0 ? "All clear today" : "\(n) left today"
+    }
+
+    public var geckoDetail: String? {
+        let n = overdueCount
+        return n == 0 ? nil : "\(n) overdue"
+    }
+
     public var tabs: [TabInfo] {
         var result = [TabInfo(tab: .today, title: "Today", badge: todayCount)]
         for id in settings.tabListIDs {

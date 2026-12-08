@@ -22,10 +22,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panelController.onOpenSettings = { [weak self] in self?.settingsWindow.show() }
         menuBar = MenuBarController(
             vm: vm,
-            onToggle: { [weak self] in self?.panelController.toggleVisibility() },
-            onSettings: { [weak self] in self?.settingsWindow.show() })
+            onToggle: { [weak self] in self?.panelController.handle(.menuBarClicked) },
+            onSettings: { [weak self] in self?.settingsWindow.show() },
+            isGeckoHidden: { [weak self] in self?.panelController.mode == .hidden },
+            onToggleGecko: { [weak self] in
+                guard let self else { return }
+                self.panelController.handle(self.panelController.mode == .hidden ? .showGecko : .hideGecko)
+            })
 
-        hotkeys.onPress = { [weak self] in self?.panelController.toggle() }
+        hotkeys.onPress = { [weak self] in self?.panelController.handle(.hotkey) }
         registerHotkey(settings.hotkey)
         settings.$hotkey.dropFirst()
             .sink { [weak self] hotkey in self?.registerHotkey(hotkey) }
@@ -40,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setUpLoginItemOnce()
         observeClock()
         Task { await store.reload() }
-        panelController.show()
+        panelController.apply(.expanded)
     }
 
     func registerHotkey(_ hotkey: Hotkey) {
