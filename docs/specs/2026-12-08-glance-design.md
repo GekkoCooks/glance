@@ -22,10 +22,10 @@ Keeping track of to-dos, reminders and tasks across a day is hard when they live
 
 ### 3.1 Panel
 - A non-activating floating panel (`NSPanel`) at floating window level, visible on all Spaces and over full-screen apps.
-- Default size ~340 pt wide; height fits content.
+- Default size 340 × 420 pt, placed 12 pt in from the top-right of the main screen's visible area.
 - **Freely resizable from every edge and corner**, with a sensible minimum (~260 × 160 pt) and no maximum beyond the screen.
 - **Freely movable anywhere** by dragging its background/tab bar.
-- Default position: top-right of the main screen, just below the menu bar. Size and position persist across launches (frame autosave). If the saved frame is off-screen (e.g. a display was disconnected), it resets to the default position.
+- Size and position persist across launches (frame autosave). If the saved frame is off-screen (e.g. a display was disconnected), it resets to the default position.
 - Rounded corners, system vibrancy (frosted glass), follows light/dark mode.
 - When content exceeds the panel height, the task list scrolls; the tab bar and input field stay fixed.
 
@@ -46,7 +46,7 @@ If there are more tabs than fit the width, the tab bar scrolls horizontally.
 - Global hotkey, default **⌥ Space**, toggles the panel. On show, the panel takes key focus with the cursor in the input field.
 - **Esc** or the hotkey again hides the panel.
 - Clicking into another app leaves the panel visible on top; that app gets keyboard focus. Pressing the hotkey while the panel is visible but not focused focuses it (rather than hiding it); pressing it while focused hides it.
-- Menu bar item shows today's remaining count. Click toggles the panel. Its menu: **Settings…**, **Quit Glance**.
+- Menu bar item shows today's remaining count. Left-click shows the panel if hidden and hides it if visible. Right-click (or Control-click) opens its menu: **Settings…**, **Quit Glance**.
 - No Dock icon (`LSUIElement`). Launches at login (toggle in Settings, on by default).
 
 ### 3.4 Keyboard
@@ -76,7 +76,7 @@ On first launch, request full access to reminders. Info.plist carries `NSReminde
 ### 4.3 List tabs
 - In Settings, the user ticks which Reminders lists get a tab and drags to reorder them.
 - Contents: all incomplete reminders in that list.
-- Order: dated reminders first, soonest first; then undated reminders in Reminders' own order (falling back to creation date).
+- Order: dated reminders first, soonest first; then undated reminders by creation date (EventKit does not expose Reminders' manual drag order).
 - Overdue items are labelled in red here too.
 - Adding here creates a reminder in that list with no due date unless the input includes one.
 - If a list is deleted in Reminders, its tab disappears and the selection falls back to Today. If renamed or recolored, the tab updates.
@@ -92,12 +92,13 @@ On first launch, request full access to reminders. Info.plist carries `NSReminde
 ### 5.1 Natural-language input
 - As the user types, the parser runs on the text and, if it finds a date, shows a preview chip under the input ("📅 Tomorrow, 6:00 AM"). Return commits.
 - The matched date phrase is removed from the title: "gym tomorrow 6am" → title "gym", due tomorrow 6:00 AM.
-- Base recognition: Foundation `NSDataDetector` (date type), which handles "tomorrow", "next friday", "dec 12 3pm", "at 5", etc.
-- Glance-specific rules layered on top (applied before the detector):
-  - "tonight" → today 8:00 PM
-  - "eod" → today 6:00 PM
-  - "this weekend" → coming Saturday 10:00 AM (today if it is Saturday before 10 AM)
-  - "in N min/mins/minutes/h/hr/hours/days" → now + N
+- Recognition is Glance's own small grammar (deterministic, testable against a fixed "now"; `NSDataDetector` cannot be given a reference date). Matching is case-insensitive and whole-word:
+  - Days: "today", "tomorrow"/"tmrw"/"tmr", weekday names and abbreviations ("fri", "thurs", optionally preceded by "next"), "next week" (coming Monday), month + day ("dec 12", "12th dec", "december 12"), and "12/25" (month/day). An optional leading "on", "by" or "due" is consumed too.
+  - A bare weekday means its next occurrence after today ("fri" typed on a Friday means next Friday). A month/day already past this year means next year.
+  - Times: "6am", "6:30pm", "17:45", "at 5", "@5pm", "noon". A bare hour 1–7 without am/pm (e.g. "at 5", "5:30") means PM; 8–12 and two-digit forms like "09:30" are taken literally.
+  - "tonight" → today 8:00 PM; "eod" → today 6:00 PM; "this weekend" → coming Saturday 10:00 AM (today if it is Saturday before 10 AM). An explicit time overrides these defaults ("tonight 9pm").
+  - "in N min/minutes/h/hours" → now + N (with a time); "in N days" → that day, date-only (a time may be added: "in 3 days 5pm").
+  - Invalid dates and times ("feb 30", "25:00") are left in the title as plain text.
 - A phrase with a date but no time produces a date-only (all-day) due date; a phrase with a time but no date uses today, or tomorrow if that time has already passed today.
 - **Escape hatches:** text inside double quotes is never parsed as a date ("read \"1984\""), and ⌥ Return adds the input verbatim with no date parsing.
 - An empty title after stripping the date (e.g. input "tomorrow") is not allowed: the input keeps the text and nothing is added.
@@ -159,6 +160,7 @@ On first launch, request full access to reminders. Info.plist carries `NSReminde
 ## 9. Project
 
 - Name: **Glance**. Location: `~/Downloads/Glance`.
-- Xcode macOS app target (SwiftUI + AppKit), minimum deployment macOS 14 (required for the full-access Reminders API), plus a unit test target.
+- Swift package (opens in Xcode): `GlanceCore` library (models, logic, view model, EventKit store), `Glance` executable (AppKit + SwiftUI), `GlanceCoreTests`. Minimum macOS 14 (required for the full-access Reminders API).
+- `scripts/build-app.sh` wraps the release binary into `build/Glance.app` with its Info.plist and signs it (ad-hoc by default, or an identity from `GLANCE_SIGN_IDENTITY`); `scripts/install.sh` copies it to `/Applications` and launches it.
+- Not sandboxed (personal use; nothing to gain, and it keeps the Carbon hotkey and login item simple).
 - No third-party dependencies.
-- Sandboxed with the Reminders entitlement; unsigned/locally signed for personal use.
