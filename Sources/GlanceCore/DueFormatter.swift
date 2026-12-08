@@ -27,14 +27,29 @@ public struct DueFormatter {
         case 0: return "Today"
         case 1: return "Tomorrow"
         case -1: return "Yesterday"
-        case 2...6: return format(date, template: "EEE")
+        case 2...6, -6 ... -2: return format(date, template: "EEE")
         default:
             let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: now)
             return format(date, template: sameYear ? "MMMd" : "yMMMd")
         }
     }
 
-    private func format(_ date: Date, template: String) -> String {
+    /// "2:00 PM".
+    public func time(_ date: Date) -> String {
+        format(date, template: "jmm")
+    }
+
+    /// "Tomorrow" or "Thursday" for section headers.
+    public func dayHeading(_ date: Date, now: Date) -> String {
+        let diff = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
+        switch diff {
+        case 0: return "Today"
+        case 1: return "Tomorrow"
+        default: return format(date, template: "EEEE")
+        }
+    }
+
+    public func format(_ date: Date, template: String) -> String {
         let f = DateFormatter()
         f.calendar = calendar
         f.timeZone = calendar.timeZone

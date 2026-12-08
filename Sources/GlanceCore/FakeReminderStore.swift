@@ -20,6 +20,7 @@ public final class FakeReminderStore: ReminderStoring {
     }
 
     public var reminders: [ReminderItem] { all.filter { !$0.isCompleted } }
+    public var completed: [ReminderItem] { all.filter(\.isCompleted) }
 
     public func requestAccess() async -> Bool {
         authorization = .granted
@@ -32,18 +33,25 @@ public final class FakeReminderStore: ReminderStoring {
     public func item(id: String) -> ReminderItem? { all.first { $0.id == id } }
 
     @discardableResult
-    public func add(title: String, listID: String, due: DueDate?) throws -> ReminderItem {
+    public func add(title: String, listID: String, due: DueDate?, priority: Int) throws -> ReminderItem {
         try checkWritable()
         guard lists.isEmpty || lists.contains(where: { $0.id == listID }) else { throw StoreError.listMissing }
         let item = ReminderItem(id: "fake-\(nextID)", title: title, listID: listID, due: due,
-                                isCompleted: false, creationDate: now())
+                                isCompleted: false, creationDate: now(), priority: priority)
         nextID += 1
         all.append(item)
         onChange?()
         return item
     }
 
-    public func setCompleted(id: String, _ completed: Bool) throws { try mutate(id) { $0.isCompleted = completed } }
+    public func setCompleted(id: String, _ completed: Bool) throws {
+        let date = completed ? now() : nil
+        try mutate(id) {
+            $0.isCompleted = completed
+            $0.completionDate = date
+        }
+    }
+    public func setPriority(id: String, _ priority: Int) throws { try mutate(id) { $0.priority = priority } }
     public func rename(id: String, to title: String) throws { try mutate(id) { $0.title = title } }
     public func setDue(id: String, _ due: DueDate?) throws { try mutate(id) { $0.due = due } }
 

@@ -8,6 +8,7 @@ public final class EventKitReminderStore: ReminderStoring {
     private let store = EKEventStore()
     public private(set) var lists: [ReminderList] = []
     public private(set) var reminders: [ReminderItem] = []
+    public private(set) var completed: [ReminderItem] = []
     public var onChange: (() -> Void)?
     private var reloadScheduled = false
     private var observer: NSObjectProtocol?
@@ -39,6 +40,7 @@ public final class EventKitReminderStore: ReminderStoring {
         guard authorization == .granted else {
             lists = []
             reminders = []
+            completed = []
             onChange?()
             return
         }
@@ -46,11 +48,10 @@ public final class EventKitReminderStore: ReminderStoring {
             .map(Self.list(from:))
             .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         let predicate = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: nil)
-        reminders = await withCheckedContinuation { (cont: CheckedContinuation<[ReminderItem], Never>) in
-            store.fetchReminders(matching: predicate) { result in
-                cont.resume(returning: (result ?? []).map(Self.item(from:)))
-            }
-        }
+        reminders = await fetch(predicate)
+        let startOfToday = Calendar.autoupdatingCurrent.startOfDay(for: Date())
+        completed = await fetch(store.predicateForCompletedReminders(withCompletionDateStarting: startOfToday,
+                                                                     ending: nil, calendars: nil))
         onChange?()
     }
 
@@ -59,11 +60,12 @@ public final class EventKitReminderStore: ReminderStoring {
     }
 
     @discardableResult
-    public func add(title: String, listID: String, due: DueDate?) throws -> ReminderItem {
+    public func add(title: String, listID: String, due: DueDate?, priority: Int) throws -> ReminderItem {
         guard let calendar = store.calendar(withIdentifier: listID) else { throw StoreError.listMissing }
         let r = EKReminder(eventStore: store)
         r.title = title
         r.calendar = calendar
+        r.priority = priority
         apply(due, to: r)
         try save(r)
         return Self.item(from: r)
@@ -87,6 +89,12 @@ public final class EventKitReminderStore: ReminderStoring {
         try save(r)
     }
 
+    public func setPriority(id: String, _ priority: Int) throws {
+        let r = try require(id)
+        r.priority = priority
+        try save(r)
+    }
+
     public func move(id: String, toList listID: String) throws {
         let r = try require(id)
         guard let calendar = store.calendar(withIdentifier: listID) else { throw StoreError.listMissing }
@@ -98,6 +106,7 @@ public final class EventKitReminderStore: ReminderStoring {
         let r = try require(id)
         do { try store.remove(r, commit: true) } catch { throw StoreError.saveFailed }
         reminders.removeAll { $0.id == id }
+        completed.removeAll { $0.id == id }
         onChange?()
         scheduleReload()
     }
@@ -133,9 +142,18 @@ public final class EventKitReminderStore: ReminderStoring {
         }
         let item = Self.item(from: r)
         reminders.removeAll { $0.id == item.id }
-        if !item.isCompleted { reminders.append(item) }
+        completed.removeAll { $0.id == item.id }
+        if item.isCompleted { completed.append(item) } else { reminders.append(item) }
         onChange?()
         scheduleReload()
+    }
+
+    private func fetch(_ predicate: NSPredicate) async -> [ReminderItem] {
+        await withCheckedContinuation { (cont: CheckedContinuation<[ReminderItem], Never>) in
+            store.fetchReminders(matching: predicate) { result in
+                cont.resume(returning: (result ?? []).map(Self.item(from:)))
+            }
+        }
     }
 
     private func scheduleReload() {
@@ -155,7 +173,12 @@ public final class EventKitReminderStore: ReminderStoring {
                      listID: r.calendar?.calendarIdentifier ?? "",
                      due: DueDateComponents.due(from: r.dueDateComponents),
                      isCompleted: r.isCompleted,
-                     creationDate: r.creationDate)
+                     creationDate: r.creationDate,
+                     priority: r.priority,
+                     notes: r.notes,
+                     url: r.url,
+                     isRecurring: r.hasRecurrenceRules,
+                     completionDate: r.completionDate)
     }
 
     static func list(from c: EKCalendar) -> ReminderList {

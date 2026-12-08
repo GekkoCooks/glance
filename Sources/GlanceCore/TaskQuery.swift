@@ -27,6 +27,16 @@ public enum TaskQuery {
         }
     }
 
+    /// Reminders due in the 7 days after today, soonest first.
+    public static func upcoming(_ items: [ReminderItem], now: Date, calendar: Calendar, days: Int = 7) -> [ReminderItem] {
+        let start = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
+        let end = calendar.date(byAdding: .day, value: days, to: start)!
+        return items.filter { item in
+            guard let due = item.due else { return false }
+            return due.date >= start && due.date < end
+        }.sorted(by: byDue)
+    }
+
     /// One list's reminders: dated first (soonest first), then undated by creation date.
     public static func list(_ listID: String, _ items: [ReminderItem]) -> [ReminderItem] {
         items.filter { $0.listID == listID }.sorted { a, b in

@@ -15,7 +15,7 @@ struct TaskInputField: View {
                     .focused(field, equals: .input)
                     .disabled(!vm.currentListIsWritable)
             }
-            if let preview = vm.inputPreview {
+            if let preview = vm.inputChips?.dueLabel {
                 Label(preview, systemImage: "calendar")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)

@@ -24,6 +24,7 @@ public final class AppSettings: ObservableObject {
         static let hotkey = "hotkey"
         static let loginItem = "didSetUpLoginItem"
         static let geckoAnchor = "geckoAnchor"
+        static let showUpcoming = "showUpcoming"
     }
 
     private let defaults: UserDefaults
@@ -46,6 +47,10 @@ public final class AppSettings: ObservableObject {
             else { defaults.removeObject(forKey: Key.geckoAnchor) }
         }
     }
+    /// Whether the Upcoming tab (next 7 days) appears after Today.
+    @Published public var showUpcoming: Bool {
+        didSet { defaults.set(showUpcoming, forKey: Key.showUpcoming) }
+    }
     /// Not persisted: set when the hotkey could not be registered.
     @Published public var hotkeyConflict = false
     /// Not persisted: true while Settings is recording a new shortcut.
@@ -56,6 +61,7 @@ public final class AppSettings: ObservableObject {
         tabListIDs = defaults.stringArray(forKey: Key.tabs) ?? []
         hotkey = defaults.data(forKey: Key.hotkey).flatMap { try? JSONDecoder().decode(Hotkey.self, from: $0) } ?? .default
         didSetUpLoginItem = defaults.bool(forKey: Key.loginItem)
+        showUpcoming = defaults.object(forKey: Key.showUpcoming) as? Bool ?? true
         if let xy = defaults.array(forKey: Key.geckoAnchor) as? [Double], xy.count == 2 {
             geckoAnchor = CGPoint(x: xy[0], y: xy[1])
         } else {

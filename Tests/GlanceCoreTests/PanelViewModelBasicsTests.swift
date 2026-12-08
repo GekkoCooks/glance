@@ -5,7 +5,7 @@ import XCTest
 final class PanelViewModelBasicsTests: XCTestCase {
     func test_tabs_todayFirstThenConfiguredListsInOrder() {
         let f = Fixture(tabs: ["long", "inbox"])
-        XCTAssertEqual(f.vm.tabs.map(\.title), ["Today", "Long Term", "Inbox"])
+        XCTAssertEqual(f.vm.tabs.map(\.title), ["Today", "Upcoming", "Long Term", "Inbox"])
     }
 
     func test_tabs_deletedListDisappears_andSelectionFallsBackToToday() {
@@ -13,7 +13,7 @@ final class PanelViewModelBasicsTests: XCTestCase {
         f.vm.selectTab(.list("long"))
         XCTAssertEqual(f.vm.selectedTab, .list("long"))
         f.store.externalUpdate { _, lists in lists.removeAll { $0.id == "long" } }
-        XCTAssertEqual(f.vm.tabs.map(\.tab), [.today])
+        XCTAssertEqual(f.vm.tabs.map(\.tab), [.today, .upcoming])
         XCTAssertEqual(f.vm.selectedTab, .today)
     }
 
@@ -27,7 +27,7 @@ final class PanelViewModelBasicsTests: XCTestCase {
         ])
         let rows = f.vm.rows
         XCTAssertEqual(rows.map(\.id), ["c", "b", "a"])
-        XCTAssertEqual(rows.map(\.label), ["overdue", "2:00 PM", nil])
+        XCTAssertEqual(rows.map(\.label), ["Yesterday", "2:00 PM", nil])
         XCTAssertEqual(rows.map(\.isOverdue), [true, false, false])
         XCTAssertEqual(rows[0].listColorHex, "#FF9500")
         XCTAssertEqual(f.vm.todayCount, 3)
@@ -109,13 +109,13 @@ final class PanelViewModelBasicsTests: XCTestCase {
     func test_inputPreview() {
         let f = Fixture()
         f.vm.inputText = "gym tomorrow 6am"
-        XCTAssertEqual(f.vm.inputPreview, "Tomorrow, 6:00 AM")
+        XCTAssertEqual(f.vm.inputChips?.dueLabel, "Tomorrow, 6:00 AM")
         f.vm.inputText = "call 2pm"
-        XCTAssertEqual(f.vm.inputPreview, "Today, 2:00 PM")
+        XCTAssertEqual(f.vm.inputChips?.dueLabel, "Today, 2:00 PM")
         f.vm.inputText = "buy milk"
-        XCTAssertNil(f.vm.inputPreview)
+        XCTAssertEqual(f.vm.inputChips?.dueIsParsed, false)
         f.vm.inputText = "   "
-        XCTAssertNil(f.vm.inputPreview)
+        XCTAssertNil(f.vm.inputChips)
     }
 
     func test_writeFailure_showsMessage_keepsInput_thenClears() {
@@ -138,7 +138,7 @@ final class PanelViewModelBasicsTests: XCTestCase {
         f.clock.now = T.date("2026-12-09 00:05")
         f.vm.refreshClock()
         XCTAssertEqual(f.vm.rows.map(\.id), ["d", "t"])
-        XCTAssertEqual(f.vm.rows.first?.label, "overdue")
+        XCTAssertEqual(f.vm.rows.first?.label, "Yesterday")
     }
 
     func test_externalChange_selectedItemRemoved_clearsSelection() {

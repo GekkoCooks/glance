@@ -104,6 +104,8 @@ final class PanelKeyboardTests: XCTestCase {
     func test_commandDigitSwitchesTabs() {
         let f = threeItems(tabs: ["long"])
         f.vm.handle(.commandDigit(2))
+        XCTAssertEqual(f.vm.selectedTab, .upcoming)
+        f.vm.handle(.commandDigit(3))
         XCTAssertEqual(f.vm.selectedTab, .list("long"))
         XCTAssertTrue(f.vm.handle(.commandDigit(5)))
         XCTAssertEqual(f.vm.selectedTab, .list("long"))

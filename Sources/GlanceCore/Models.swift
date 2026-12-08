@@ -37,14 +37,54 @@ public struct ReminderItem: Equatable, Hashable, Identifiable, Sendable {
     public var due: DueDate?
     public var isCompleted: Bool
     public var creationDate: Date?
+    /// Reminders priority: 0 none, 1 high, 5 medium, 9 low.
+    public var priority: Int
+    public var notes: String?
+    public var url: URL?
+    public var isRecurring: Bool
+    public var completionDate: Date?
 
     public init(id: String, title: String, listID: String, due: DueDate? = nil,
-                isCompleted: Bool = false, creationDate: Date? = nil) {
+                isCompleted: Bool = false, creationDate: Date? = nil, priority: Int = 0,
+                notes: String? = nil, url: URL? = nil, isRecurring: Bool = false, completionDate: Date? = nil) {
         self.id = id
         self.title = title
         self.listID = listID
         self.due = due
         self.isCompleted = isCompleted
         self.creationDate = creationDate
+        self.priority = priority
+        self.notes = notes
+        self.url = url
+        self.isRecurring = isRecurring
+        self.completionDate = completionDate
+    }
+
+    /// True when there is something to show in the notes peek.
+    public var hasNotes: Bool {
+        !(notes?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) || url != nil
+    }
+}
+
+public enum Priority {
+    public static let high = 1, medium = 5, low = 9
+
+    /// "!!!", "!!", "!" or nil, as typed in the add field.
+    public static func mark(_ priority: Int) -> String? {
+        switch priority {
+        case 1...4: return "!!!"
+        case 5: return "!!"
+        case 6...9: return "!"
+        default: return nil
+        }
+    }
+
+    public static func name(_ priority: Int) -> String? {
+        switch priority {
+        case 1...4: return "High"
+        case 5: return "Medium"
+        case 6...9: return "Low"
+        default: return nil
+        }
     }
 }
