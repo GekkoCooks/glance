@@ -7,7 +7,7 @@ public protocol Scheduling {
 }
 
 public struct MainQueueScheduler: Scheduling {
-    public init() {}
+    nonisolated public init() {}
 
     public func after(_ seconds: TimeInterval, _ work: @escaping @MainActor () -> Void) {
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
