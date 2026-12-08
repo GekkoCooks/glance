@@ -140,8 +140,9 @@ public final class PanelViewModel: ObservableObject {
         guard !parsed.title.isEmpty else { return }
         if parsed.due == nil, currentTab == .today { parsed.due = .day(now, calendar: calendar) }
         do {
-            _ = try store.add(title: parsed.title, listID: listID, due: parsed.due)
+            let added = try store.add(title: parsed.title, listID: listID, due: parsed.due)
             inputText = ""
+            registerUndo("Add") { $0.deleteItem(id: added.id) }
         } catch {
             report(error)
         }
