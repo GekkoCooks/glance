@@ -6,6 +6,26 @@ Press **⌥ Space** anywhere to show it, type a task, press Return, press ⌥ Sp
 away into a little gecko that waits in the corner of your screen.
 Tasks live in Apple Reminders, so they sync with your iPhone, Watch and Siri.
 
+<p align="center">
+  <img src="docs/images/today.jpg" width="49%" alt="The Glance panel showing today's tasks, a progress ring and tabs">
+  <img src="docs/images/upcoming-dark.jpg" width="49%" alt="The Upcoming tab in dark mode, grouped by day, with a link peek open">
+</p>
+
+<p align="center">
+  <img src="docs/images/quick-add.jpg" width="49%" alt="Typing 'essay outline #college !! friday 5pm' shows date, list and priority chips">
+  <img src="docs/images/reschedule.jpg" width="49%" alt="The reschedule strip with six options under a task">
+</p>
+
+<p align="center">
+  <img src="docs/images/gecko.jpg" width="70%" alt="The gecko the panel tucks into, showing '4 left today, 1 overdue' on hover">
+</p>
+
+- **Today at a glance:** overdue first, then by time, with a ring that fills as you finish.
+- **Upcoming:** the next 7 days, grouped by day, in light or dark mode.
+- **Quick add:** `#college` files a task, `!!` ranks it and `friday 5pm` dates it. You see the result before you press Return.
+- **Reschedule in one key:** press D, then 1–6.
+- **The gecko:** tuck the panel away and a gecko waits in the corner. Hover it to see what's left today.
+
 ## Install
 
 Requires macOS 14 or later and Xcode (for the Swift toolchain).

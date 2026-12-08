@@ -27,6 +27,7 @@ final class PanelController {
         effect.state = .active
         let host = NSHostingView(rootView: PanelView(vm: vm))
         host.sizingOptions = []   // the user sizes the window, not SwiftUI
+        host.safeAreaRegions = []  // the title bar is invisible; don't leave a gap for it
         host.translatesAutoresizingMaskIntoConstraints = false
         effect.addSubview(host)
         NSLayoutConstraint.activate([
